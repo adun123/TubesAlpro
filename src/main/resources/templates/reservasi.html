@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Reservasi</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div th:replace="~{layout :: shell(~{::section})}">
+    <section>
+        <h1>Reservasi</h1>
+
+        <p th:if="${error}" class="error" th:text="${error}"></p>
+        <p th:if="${success}" class="success" th:text="${success}"></p>
+
+        <div class="card">
+            <h2>Buat Reservasi</h2>
+
+            <p class="hint" th:if="${#lists.isEmpty(daftarKamar)}">
+                Tidak ada kamar tersedia untuk reservasi. Cek status kamar di menu Kamar.
+            </p>
+
+            <form class="form"
+                  method="post"
+                  action="/reservasi/add"
+                  th:if="${!#lists.isEmpty(daftarKamar)}"
+                  onsubmit="return validasiTanggalReservasi()">
+
+                <select name="idTamu" required>
+                    <option value="">-- Pilih Tamu --</option>
+                    <option th:each="t:${daftarTamu}"
+                            th:value="${t.idTamu}"
+                            th:text="${t.idTamu + ' - ' + t.nama}">
+                    </option>
+                </select>
+
+                <select name="nomorKamar" required>
+                    <option value="">-- Pilih Kamar Tersedia --</option>
+
+                    <!-- harga yang tampil sudah sesuai data kamar.
+                         Kalau VIP, harga sudah termasuk biaya tambahan VIP -->
+                    <option th:each="k:${daftarKamar}"
+                            th:value="${k.nomorKamar}"
+                            th:text="${k.nomorKamar + ' - ' + k.tipeKamar + ' - Rp ' + #numbers.formatDecimal(k.hitungTotalHarga(1),0,'COMMA',0,'POINT')}">
+                    </option>
+                </select>
+
+                <input name="tanggalCheckIn"
+                       id="tanggalCheckIn"
+                       type="date"
+                       required>
+
+                <input name="tanggalCheckOut"
+                       id="tanggalCheckOut"
+                       type="date"
+                       required>
+
+                <button class="btn">Booking</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Daftar Reservasi</h2>
+
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>Tamu</th>
+                    <th>Kamar</th>
+                    <th>Tanggal</th>
+                    <th>Durasi</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+
+                <tr th:each="r:${daftarReservasi}">
+                    <td th:text="${r.idReservasi}"></td>
+
+                    <td th:text="${r.tamu.nama}"></td>
+
+                    <td th:text="${r.kamar.nomorKamar + ' (' + r.kamar.tipeKamar + ')'}"></td>
+
+                    <td th:text="${r.tanggalCheckIn + ' s/d ' + r.tanggalCheckOut}"></td>
+
+                    <td th:text="${r.durasiMenginap + ' malam'}"></td>
+
+                    <!-- total otomatis sesuai Reservasi.java -->
+                    <td th:text="${#numbers.formatDecimal(r.totalBiaya,0,'COMMA',0,'POINT')}"></td>
+
+                    <td>
+                        <span class="badge" th:text="${r.statusReservasi}"></span>
+                    </td>
+
+                    <td>
+                        <form th:if="${r.statusReservasi.name() == 'DIBOOKING'}"
+                              method="post"
+                              action="/reservasi/batal"
+                              onsubmit="return confirm('Yakin mau membatalkan reservasi ini?')">
+                            <input type="hidden" name="idReservasi" th:value="${r.idReservasi}">
+                            <button class="btn warn">Batal</button>
+                        </form>
+
+                        <span class="hint" th:if="${r.statusReservasi.name() != 'DIBOOKING'}">
+                            -
+                        </span>
+                    </td>
+                </tr>
+            </table>
+
+            <p class="hint" th:if="${#lists.isEmpty(daftarReservasi)}">
+                Belum ada data reservasi.
+            </p>
+        </div>
+    </section>
+</div>
+
+<script>
+function validasiTanggalReservasi() {
+    var checkIn = document.getElementById("tanggalCheckIn").value;
+    var checkOut = document.getElementById("tanggalCheckOut").value;
+
+    if (checkIn === "" || checkOut === "") {
+        alert("Tanggal check-in dan check-out wajib diisi.");
+        return false;
+    }
+
+    if (checkOut <= checkIn) {
+        alert("Tanggal check-out harus lebih besar dari tanggal check-in.");
+        return false;
+    }
+
+    return true;
+}
+</script>
+</body>
+</html>

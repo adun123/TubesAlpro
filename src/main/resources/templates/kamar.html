@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Kamar</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div th:replace="~{layout :: shell(~{::section})}">
+    <section>
+        <h1 th:text="${canRoomManage} ? 'Manajemen Kamar' : 'Data Kamar'">Data Kamar</h1>
+
+        <p th:if="${error}" class="error" th:text="${error}"></p>
+        <p th:if="${success}" class="success" th:text="${success}"></p>
+
+        <div class="card" th:if="${canRoomManage}">
+            <h2>Tambah Kamar</h2>
+
+            <form class="form" method="post" action="/kamar/add">
+                <input name="nomorKamar" placeholder="Nomor kamar" required>
+
+                <select name="tipeKamar" id="tipeKamar" onchange="aturBiayaTambahan()">
+                    <option value="STANDARD">STANDARD</option>
+                    <option value="VIP">VIP</option>
+                </select>
+
+                <input name="hargaKamar" type="number" placeholder="Harga kamar" required>
+
+                <input name="biayaTambahan" id="biayaTambahan" type="number" placeholder="Biaya tambahan VIP">
+
+                <button class="btn">Tambah</button>
+            </form>
+
+            <p class="hint">
+                Jika memilih STANDARD, biaya tambahan VIP otomatis tidak digunakan.
+                Jika memilih VIP, biaya tambahan VIP akan ditambahkan ke harga kamar.
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Daftar Kamar</h2>
+
+            <form class="form two" method="get" action="/kamar" style="margin-bottom:18px;">
+                <input name="q" type="text" placeholder="Cari nomor kamar, contoh: 101" th:value="${q}">
+                <button class="btn">Cari</button>
+            </form>
+
+            <p class="hint" th:if="${q != null and !q.isBlank()}">
+                Hasil pencarian untuk nomor kamar:
+                <b th:text="${q}"></b>
+            </p>
+
+            <p class="hint" th:if="${canHousekeeping and !canRoomManage}">
+                Role Housekeeping dapat melihat status kamar setelah check-in/check-out, lalu memperbarui status kamar menjadi TERSEDIA, DIBERSIHKAN, atau MAINTENANCE.
+            </p>
+
+            <p class="hint" th:if="${!canHousekeeping and !canRoomManage}">
+                Role Resepsionis hanya dapat melihat status kamar untuk kebutuhan reservasi dan operasional tamu.
+            </p>
+
+            <table>
+                <tr>
+                    <th>No</th>
+                    <th>Tipe</th>
+                    <th>Harga / Malam</th>
+                    <th>Status Saat Ini</th>
+                    <th th:if="${canRoomManage or canHousekeeping}">Aksi</th>
+                </tr>
+
+                <tr th:each="k:${daftarKamar}">
+                    <td th:text="${k.nomorKamar}"></td>
+
+                    <td th:text="${k.tipeKamar}"></td>
+
+                    <!-- ini penting: untuk VIP, harga yang tampil sudah termasuk biaya tambahan -->
+                    <td th:text="${#numbers.formatDecimal(k.hitungTotalHarga(1),0,'COMMA',0,'POINT')}"></td>
+
+                    <td>
+                        <span class="badge" th:text="${k.statusKamar}"></span>
+                    </td>
+
+                    <!-- Admin: hapus kamar -->
+                    <td th:if="${canRoomManage}">
+                        <div class="actions">
+                            <form method="post" action="/kamar/delete"
+                                  onsubmit="return confirm('Yakin mau hapus kamar ini?')">
+                                <input type="hidden" name="nomorKamar" th:value="${k.nomorKamar}">
+                                <button class="btn warn">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+
+                    <!-- Housekeeping: update status kamar -->
+                    <td th:if="${canHousekeeping and !canRoomManage}">
+                        <form class="actions" method="post" action="/kamar/status">
+                            <input type="hidden" name="nomorKamar" th:value="${k.nomorKamar}">
+
+                            <select name="statusKamar">
+                                <option th:each="s:${statuses}"
+                                        th:value="${s}"
+                                        th:text="${s}"
+                                        th:selected="${s == k.statusKamar}">
+                                </option>
+                            </select>
+
+                            <button class="btn gray">Update Status</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+
+            <p class="hint" th:if="${#lists.isEmpty(daftarKamar)}">
+                Data kamar tidak ditemukan.
+            </p>
+        </div>
+    </section>
+</div>
+
+<script>
+function aturBiayaTambahan() {
+    var tipeKamar = document.getElementById("tipeKamar");
+    var biayaTambahan = document.getElementById("biayaTambahan");
+
+    if (!tipeKamar || !biayaTambahan) {
+        return;
+    }
+
+    if (tipeKamar.value === "VIP") {
+        biayaTambahan.style.display = "block";
+        biayaTambahan.disabled = false;
+        biayaTambahan.required = true;
+        biayaTambahan.value = "";
+        biayaTambahan.placeholder = "Biaya tambahan VIP";
+    } else {
+        biayaTambahan.style.display = "none";
+        biayaTambahan.disabled = true;
+        biayaTambahan.required = false;
+        biayaTambahan.value = "0";
+    }
+}
+
+aturBiayaTambahan();
+</script>
+</body>
+</html>
